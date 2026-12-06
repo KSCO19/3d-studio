@@ -45,6 +45,8 @@ class Report:
     overhang_area_cm2: float = 0.0
     overhang_pct: float = 0.0
     fits_bed: bool = True
+    bed_contact_cm2: float = 0.0
+    estimate: dict = field(default_factory=dict)
     issues: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
 
@@ -71,8 +73,13 @@ class Report:
             f"   self-intersections {self.self_intersections}",
             f"  thin walls  {self.thin_wall_samples} samples"
             + (f" (min {self.thin_wall_min_mm:.2f} mm)" if self.thin_wall_min_mm is not None else ""),
-            f"  overhangs   {self.overhang_area_cm2:.2f} cm^2 ({self.overhang_pct:.1f}% of surface)",
+            f"  overhangs   {self.overhang_area_cm2:.2f} cm^2 ({self.overhang_pct:.1f}% of surface)"
+            f"   bed contact {self.bed_contact_cm2:.2f} cm^2",
         ]
+        if self.estimate:
+            e = self.estimate
+            lines.append(f"  estimate    ~{e['grams']} g {e['material']} ({e['metres']} m), ~{e['hours']} h"
+                         " at 15% infill (rough - slice for real numbers)")
         lines += [f"  ISSUE: {m}" for m in self.issues]
         lines += [f"  warn:  {m}" for m in self.warnings]
         return "\n".join(lines)
@@ -111,8 +118,16 @@ def _count_shells(bm) -> int:
     return shells
 
 
-def analyze(ob, *, min_wall: float = 0.8, overhang_deg: float = 45.0,
-            bed=(220.0, 220.0, 250.0), wall_samples: int = 2000) -> Report:
+def analyze(ob, *, min_wall: float | None = None, overhang_deg: float | None = None,
+            bed=None, wall_samples: int = 2000, printer: str | None = None,
+            material: str = "PLA") -> Report:
+    """Analyse printability. Defaults come from the printer profile (Ender 3 V2)."""
+    from . import printers
+
+    prof = printers.get(printer)
+    min_wall = prof["min_wall"] if min_wall is None else min_wall
+    overhang_deg = prof["overhang_deg"] if overhang_deg is None else overhang_deg
+    bed = printers.usable_bed(prof) if bed is None else bed
     bm = _world_bmesh(ob)
     bm.faces.ensure_lookup_table()
     bm.verts.index_update()
@@ -188,6 +203,10 @@ def analyze(ob, *, min_wall: float = 0.8, overhang_deg: float = 45.0,
     r.overhang_area_cm2 = oh / 100.0
     r.overhang_pct = 100.0 * oh / area if area else 0.0
 
+    r.bed_contact_cm2 = sum(f.calc_area() for f in bm.faces
+                            if f.normal.z < -0.99 and f.calc_center_median().z < zmin + 0.05) / 100.0
+    r.estimate = printers.estimate(r.volume_cm3, r.surface_cm2, prof, material)
+
     bed_sorted = sorted(bed[:2])
     r.fits_bed = (sorted(r.size_mm[:2])[0] <= bed_sorted[0] and sorted(r.size_mm[:2])[1] <= bed_sorted[1]
                   and r.size_mm[2] <= bed[2])
@@ -213,6 +232,11 @@ def analyze(ob, *, min_wall: float = 0.8, overhang_deg: float = 45.0,
         r.warnings.append(f"{thin} sampled spots thinner than {min_wall} mm")
     if r.overhang_pct > 5:
         r.warnings.append(f"{r.overhang_pct:.0f}% of surface overhangs >{overhang_deg:g} deg - enable supports or reorient")
+    if r.bed_contact_cm2 < 1.0 and r.size_mm[2] > 20:
+        r.warnings.append(f"only {r.bed_contact_cm2:.2f} cm^2 touches the bed for a {r.size_mm[2]:.0f} mm tall part"
+                          " - add a brim or a base, or reorient")
+    if r.size_mm[2] > 3 * max(min(r.size_mm[:2]), 1e-6):
+        r.warnings.append("tall and narrow - may wobble or snap; consider a brim or printing slower")
     if max(r.size_mm) < 5:
         r.warnings.append("model is under 5 mm - was it modelled in metres? try --scale-to")
     bm.free()

@@ -22,7 +22,17 @@ PY=.venv/bin/python        # run commands from the repo root
 - **Make an animated character:** write a spec JSON (copy `examples/mascot.json`), then run `$PY -m b3d character --spec S.json -o out/NAME --preview --clip walk`.
 - **Turn a character into a printed figure:** run `$PY -m b3d figurine --spec S.json --pose wave --height 80 -o fig.3mf`.
 - **Rig an existing humanoid mesh:** run `$PY -m b3d rig MESH -o rigged.glb`. The fit is approximate.
+- **Plan a batch across the 4 printers:** run `$PY -m b3d plate a.stl:12 b.3mf:4 -o out/jobN`, then read `out/jobN/plan.md`.
 - **Show the result:** run `$PY -m b3d render FILE -o shot.png`, or `--turntable -o spin.mp4`.
+
+## The user's printers
+
+The user has 4× Creality Ender 3 V2 FDM printers: 220×220×250 mm, 0.4 mm nozzle, PLA by default.
+That's the default profile. Design for it:
+
+- Use walls of at least 0.8 mm and text strokes or grooves of at least 0.8 mm.
+- Keep overhangs at 45° or less. Prefer flat bottoms.
+- Split anything bigger than 210 mm.
 
 ## Rules
 

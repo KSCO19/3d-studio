@@ -40,6 +40,8 @@ On Windows, install Python 3.13 and run
 |---|---|
 | `check FILE` | Writes a print-readiness report: watertight/manifold, normals, self-intersections, degenerate and loose geometry, wall thickness, overhangs, build-volume fit, volume and surface area. Exit code is 0 only when the file is print-ready. Add `--json` for machine-readable output. |
 | `repair FILE -o OUT.stl\|.3mf` | Merges doubles, removes degenerate and loose geometry, fills holes, makes normals point outward and triangulates. `--remesh 0.3` voxel-remeshes the mesh into a single shell, which fixes overlaps and self-intersections. Also takes `--scale-to`, `--units-m`, `--hollow` and `--join`. |
+| `plate PART[:QTY] ... -o DIR` | Plans a job across the print farm (4× Ender 3 V2 by default). Splits parts across printers so they finish together, packs each printer's parts onto centred build plates, and writes `printerN_plateM.3mf` plus `plan.md` with estimated hours and grams. |
+| `printers` | Lists printer profiles. |
 | `make KIND -o OUT` | Builds a parametric printable: `nameplate`, `keychain`, `base` or `vase`. Set parameters with `--set text="GOAL!"` or with `--params '{...}'`. |
 | `character [--spec JSON] -o DIR` | Builds a rigged, animated character and exports it as `.blend`, `.glb` and `.fbx`. `--preview` renders a still. `--clip walk --clip jump` renders clips. |
 | `figurine [--spec JSON] --pose wave --height 80 -o fig.3mf` | Poses the character, fuses it into one watertight solid on a round base (`--base-text` engraves the base) and exports it. |
@@ -86,6 +88,27 @@ default from `b3d/character.py:DEFAULT_SPEC`.
   block out a shot with the camera from `render.setup`, or replace the template rig with
   [Rigify](https://docs.blender.org/manual/en/latest/addons/rigging/rigify/) when you need a
   production rig with IK and face controls.
+
+## Your printers: 4× Creality Ender 3 V2 (FDM)
+
+Every print command defaults to the `ender3v2` profile in `b3d/printers.py`:
+
+- **Build volume:** 220 × 220 × 250 mm. Parts are kept 5 mm from the bed edge, so the usable area is 210 × 210 mm.
+- **Nozzle:** 0.4 mm. Walls thinner than 0.8 mm (two perimeters) are flagged.
+- **Supports:** overhangs steeper than 45° are flagged. Unsupported bridges should stay under 10 mm.
+- **Materials:** PLA (the default), PETG and TPU. TPU prints slowly through the Bowden extruder.
+- **Bed contact:** tall parts with little contact with the bed get a brim or base warning.
+
+`check` and `plate` also give rough filament and time estimates (15% infill). They're for planning
+only: slice for real numbers.
+
+```bash
+# 12 keychains, 4 nameplates and 2 vases spread over all 4 printers:
+.venv/bin/python -m b3d plate out/keychain.stl:12 out/nameplate.stl:4 out/vase.stl:2 -o out/job1
+cat out/job1/plan.md
+```
+
+To add another printer, add an entry to `PROFILES` in `b3d/printers.py` and pass `--printer NAME`.
 
 ## 3D printing notes
 

@@ -132,8 +132,23 @@ for g in list(m.vertex_groups):
 _, rig2 = character.auto_rig(m)
 expect(len(m.vertex_groups) >= 10, f"auto-rig created weights ({len(m.vertex_groups)} groups)")
 
+print("[8] print-farm plate planning (4x Ender 3 V2)")
+from b3d import plate  # noqa: E402
+scene.reset("mm")
+res = plate.plan([os.path.join(OUT, "keychain.stl") + ":10", os.path.join(OUT, "vase.stl") + ":2",
+                  os.path.join(OUT, "base.stl") + ":3"], os.path.join(OUT, "plates"))
+files = [pl["file"] for e in res["printers"] for pl in e["plates"]]
+expect(len(res["printers"]) == 4 and all(e["plates"] for e in res["printers"]), "all 4 printers get work")
+expect(sum(len(pl["parts"]) for e in res["printers"] for pl in e["plates"]) == 15, "all 15 parts placed")
+for f in files:
+    scene.reset("mm")
+    obs = scene.import_any(os.path.join(OUT, "plates", f))
+    xs = [(o.matrix_world @ v.co) for o in obs for v in o.data.vertices]
+    inside = all(4.9 <= c.x <= 215.1 and 4.9 <= c.y <= 215.1 for c in xs)
+    expect(inside, f"{f} stays inside the 220 mm bed margins")
+
 if os.environ.get("B3D_RENDER"):
-    print("[8] render")
+    print("[9] render")
     cli = [sys.executable, "-m", "b3d"]
     subprocess.run(cli + ["render", os.path.join(OUT, "vase.stl"), "-o", os.path.join(OUT, "vase.png"),
                           "--samples", "8", "--res", "256"], check=True, cwd=os.path.dirname(HERE))

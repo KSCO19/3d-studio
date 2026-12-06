@@ -32,7 +32,8 @@ def cmd_check(a):
     obs = scene.import_any(a.input)
     reports = []
     for ob in obs:
-        r = printcheck.analyze(ob, min_wall=a.min_wall, overhang_deg=a.overhang, bed=a.bed)
+        r = printcheck.analyze(ob, min_wall=a.min_wall, overhang_deg=a.overhang, bed=a.bed,
+                               printer=a.printer, material=a.material)
         reports.append(r)
         if not a.json:
             print(r.pretty())
@@ -58,7 +59,8 @@ def cmd_repair(a):
             printcheck.hollow(ob, a.hollow)
         printcheck.place_on_bed(ob)
         print(f"repaired {ob.name}: {stats}")
-        print(printcheck.analyze(ob, min_wall=a.min_wall, bed=a.bed).pretty())
+        print(printcheck.analyze(ob, min_wall=a.min_wall, bed=a.bed, printer=a.printer,
+                                material=a.material).pretty())
     print("wrote", formats.export(a.output, obs))
     return 0
 
@@ -76,7 +78,8 @@ def cmd_make(a):
             params[k] = v
     ob = models.GENERATORS[a.kind](**params)
     printcheck.place_on_bed(ob)
-    print(printcheck.analyze(ob).pretty())
+    print(printcheck.analyze(ob, min_wall=a.min_wall, bed=a.bed, printer=a.printer,
+                              material=a.material).pretty())
     print("wrote", formats.export(a.output, [ob]))
     if a.preview:
         from . import render
@@ -123,7 +126,7 @@ def cmd_figurine(a):
     sc = bpy_scene()
     sc.unit_settings.scale_length = 0.001
     sc.unit_settings.length_unit = "MILLIMETERS"
-    r = printcheck.analyze(fig, bed=a.bed)
+    r = printcheck.analyze(fig, bed=a.bed, printer=a.printer, material=a.material)
     print(r.pretty())
     print("wrote", formats.export(a.output, [fig]))
     if a.preview:
@@ -157,6 +160,27 @@ def cmd_render(a):
     return 0
 
 
+def cmd_plate(a):
+    from . import plate, scene
+
+    scene.reset("mm")
+    res = plate.plan(a.parts, a.outdir, printer=a.printer, n_printers=a.printers, material=a.material,
+                     gap=a.gap)
+    print(plate.render_md(res))
+    print("wrote", os.path.join(os.path.abspath(a.outdir), "plan.md"))
+    return 0 if all(c["ok"] for c in res["checks"]) else 1
+
+
+def cmd_printers(a):
+    from . import printers
+
+    for key, p in printers.PROFILES.items():
+        x, y, z = p["bed"]
+        print(f"{key:10s} {p['label']}: {x:g}x{y:g}x{z:g} mm, {p['nozzle']} mm nozzle, x{p['count']} printers,"
+              f" materials {', '.join(p['materials'])}")
+    return 0
+
+
 def bpy_scene():
     import bpy
     return bpy.context.scene
@@ -167,8 +191,10 @@ def build_parser():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def print_opts(sp):
-        sp.add_argument("--min-wall", type=float, default=0.8, help="minimum wall thickness mm (default 0.8)")
-        sp.add_argument("--bed", type=_bed, default=(220, 220, 250), help="build volume mm, e.g. 256x256x256")
+        sp.add_argument("--printer", default="ender3v2", help="printer profile (default: ender3v2)")
+        sp.add_argument("--material", default="PLA", help="PLA / PETG / TPU (for estimates)")
+        sp.add_argument("--min-wall", type=float, help="override minimum wall thickness mm (profile: 0.8)")
+        sp.add_argument("--bed", type=_bed, help="override build volume mm, e.g. 256x256x256")
 
     def render_opts(sp):
         sp.add_argument("--samples", type=int, default=32)
@@ -176,7 +202,7 @@ def build_parser():
 
     s = sub.add_parser("check", help="analyse a mesh for 3D-print problems")
     s.add_argument("input")
-    s.add_argument("--overhang", type=float, default=45.0)
+    s.add_argument("--overhang", type=float, help="support angle (profile: 45)")
     s.add_argument("--json", action="store_true")
     print_opts(s)
     s.set_defaults(fn=cmd_check)
@@ -200,6 +226,7 @@ def build_parser():
     s.add_argument("--params", help='JSON, e.g. \'{"text": "GOAL"}\'')
     s.add_argument("--set", action="append", metavar="KEY=VALUE", help="single parameter (repeatable)")
     s.add_argument("--preview", help="also render a PNG")
+    print_opts(s)
     render_opts(s)
     s.set_defaults(fn=cmd_make)
 
@@ -229,6 +256,18 @@ def build_parser():
     print_opts(s)
     render_opts(s)
     s.set_defaults(fn=cmd_figurine)
+
+    s = sub.add_parser("plate", help="split parts across the print farm and export one 3MF per plate")
+    s.add_argument("parts", nargs="+", help="model files, optionally with a quantity: part.stl:4")
+    s.add_argument("-o", "--outdir", default="out/plates")
+    s.add_argument("--printers", type=int, help="number of printers (profile: 4)")
+    s.add_argument("--printer", default="ender3v2")
+    s.add_argument("--material", default="PLA")
+    s.add_argument("--gap", type=float, default=5.0, help="mm between parts")
+    s.set_defaults(fn=cmd_plate)
+
+    s = sub.add_parser("printers", help="list printer profiles")
+    s.set_defaults(fn=cmd_printers)
 
     s = sub.add_parser("rig", help="auto-rig an existing humanoid mesh (approximate)")
     s.add_argument("input")

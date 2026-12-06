@@ -127,7 +127,7 @@ def figure_base(diameter=40.0, height=4.0, text=None, chamfer=1.0):
     bmesh.ops.translate(bm, vec=(0, 0, height / 2), verts=bm.verts)
     base = _mesh_from_bmesh(bm, "Base")
     if text:
-        size = min(diameter * 0.12, 6.0)
+        size = min(diameter * 0.16, 9.0)   # strokes stay wider than 2 nozzle widths
         txt = text_solid(text, size=size, depth=1.5)
         mn, mx = _bbox(txt)
         txt.location = (-(mn[0] + mx[0]) / 2, -r * 0.62 - (mn[1] + mx[1]) / 2, height - 0.6)
