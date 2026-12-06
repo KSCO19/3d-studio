@@ -38,7 +38,8 @@ That's the default profile. Design for it:
 
 - Print units are millimetres (1 BU = 1 mm). Character units are metres, Z up, facing -Y.
 - Always run `check` on a print file before calling it ready, and report its issues and warnings.
-- Look at the rendered PNG before describing what a model looks like. Rendering uses Cycles on CPU (no GPU here), so keep `--samples` at 16 or below and `--res` at 500 or below for quick looks.
+- Look at the rendered PNG before describing what a model looks like.
+- Rendering uses the GPU automatically (Cycles with OptiX or CUDA) when one is present. The user's desktop has an RTX 3090 Ti (24 GB), where the default is 256 samples. On a cloud machine it falls back to CPU, so pass `--samples 16 --res 500` there for quick looks.
 - Booleans that leave large n-gons can export as non-manifold. Prefer a voxel remesh (`--remesh`) to fuse parts.
 - Put new parametric models in `b3d/models.py` (register them in `GENERATORS`) and new clips in `b3d/animation.py` (`LIBRARY`). Then run `$PY tests/smoke_test.py`.
 - Don't commit outputs (`out/`, renders, `.blend`, `.stl`) unless the user asks.

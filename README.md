@@ -28,6 +28,9 @@ system changes.
 On Windows, install Python 3.13 and run
 `py -3.13 -m venv .venv && .venv\Scripts\pip install -r requirements.txt`.
 
+* **GPU rendering:** when Cycles finds a GPU, every render uses it automatically. It tries NVIDIA
+  OptiX and CUDA first, then AMD HIP, Apple Metal and Intel oneAPI. GPU renders default to 256
+  samples and CPU renders to 32. Override with `--device cpu|gpu` and `--samples N`.
 * `ffmpeg` is optional. It is used to encode `.mp4` and `.gif` clips. Without it, you still get the
   PNG frames.
 * If you already have the Blender app installed, you can run the same CLI inside it:

@@ -17,6 +17,32 @@ from mathutils import Vector
 
 from . import scene
 
+DEVICE = os.environ.get("B3D_DEVICE", "auto")   # auto | gpu | cpu  (CLI: --device)
+
+
+def use_gpu(device: str | None = None) -> str:
+    """Point Cycles at the best GPU backend available (OptiX > CUDA > HIP > Metal > oneAPI).
+    Returns "GPU (<backend>: <names>)" or "CPU"."""
+    device = (device or DEVICE).lower()
+    if device == "cpu":
+        return "CPU"
+    addon_utils.enable("cycles", default_set=True)
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for backend in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
+        try:
+            prefs.compute_device_type = backend
+        except TypeError:
+            continue
+        prefs.refresh_devices()
+        gpus = [d for d in prefs.devices if d.type == backend]
+        if gpus:
+            for d in prefs.devices:
+                d.use = d.type == backend
+            return f"GPU ({backend}: {', '.join(d.name for d in gpus)})"
+    if device == "gpu":
+        raise RuntimeError("--device gpu requested but Cycles found no supported GPU")
+    return "CPU"
+
 
 def _bounds(objects):
     dg = bpy.context.evaluated_depsgraph_get()
@@ -31,16 +57,19 @@ def _bounds(objects):
     return mn, mx
 
 
-def setup(objects, *, engine="CYCLES", samples=32, res=(800, 800), bg="#20242B",
+def setup(objects, *, engine="CYCLES", samples=None, res=(800, 800), bg="#20242B",
           ground=True, default_color="#C9CED6", margin=1.35, view=(-35, 20)):
     """Add camera, lights, ground and world framed around `objects`."""
     sc = bpy.context.scene
     if engine == "CYCLES":
         addon_utils.enable("cycles", default_set=True)
         sc.render.engine = "CYCLES"
-        sc.cycles.device = "CPU"
-        sc.cycles.samples = samples
+        dev = use_gpu()
+        sc.cycles.device = "GPU" if dev.startswith("GPU") else "CPU"
+        # GPU: film-quality default; CPU: quick preview default
+        sc.cycles.samples = samples or (256 if sc.cycles.device == "GPU" else 32)
         sc.cycles.use_denoising = True
+        print(f"render: Cycles on {dev}, {sc.cycles.samples} samples, {res[0]}x{res[1]}")
     else:
         sc.render.engine = engine
     sc.render.resolution_x, sc.render.resolution_y = res

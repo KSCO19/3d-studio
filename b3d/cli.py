@@ -197,7 +197,9 @@ def build_parser():
         sp.add_argument("--bed", type=_bed, help="override build volume mm, e.g. 256x256x256")
 
     def render_opts(sp):
-        sp.add_argument("--samples", type=int, default=32)
+        sp.add_argument("--samples", type=int, help="render samples (default: 256 on GPU, 32 on CPU)")
+        sp.add_argument("--device", choices=["auto", "gpu", "cpu"], default="auto",
+                        help="render device (auto picks an NVIDIA/AMD/Apple GPU when present)")
         sp.add_argument("--res", type=int, default=800)
 
     s = sub.add_parser("check", help="analyse a mesh for 3D-print problems")
@@ -289,4 +291,7 @@ def main(argv=None):
     if argv is None:
         argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     args = build_parser().parse_args(argv)
+    if getattr(args, "device", None):
+        from . import render
+        render.DEVICE = args.device
     return args.fn(args)
