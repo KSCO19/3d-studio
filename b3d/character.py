@@ -179,7 +179,7 @@ def build_body(J, spec):
     bw, lt = spec["body_width"], spec["limb_thickness"]
     radii = {
         "pelvis": (0.15 * bw, 0.125 * bw), "spine": (0.17 * bw, 0.14 * bw),
-        "chest": (0.145 * bw, 0.115 * bw), "neck": (0.07, 0.065),
+        "chest": (0.145 * bw, 0.115 * bw), "neck": (0.07, 0.065), "head": (0.065, 0.06),
     }
     for side in ("L", "R"):
         radii.update({
@@ -190,7 +190,7 @@ def build_body(J, spec):
         })
     names = list(radii)
     idx = {n: i for i, n in enumerate(names)}
-    edges = [("pelvis", "spine"), ("spine", "chest"), ("chest", "neck")]
+    edges = [("pelvis", "spine"), ("spine", "chest"), ("chest", "neck"), ("neck", "head")]  # neck reaches into the head
     for side in ("L", "R"):
         edges += [("chest", f"shoulder.{side}"), (f"shoulder.{side}", f"elbow.{side}"),
                   (f"elbow.{side}", f"wrist.{side}"), (f"wrist.{side}", f"hand.{side}"),

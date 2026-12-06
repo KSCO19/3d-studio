@@ -69,6 +69,8 @@ def setup(objects, *, engine="CYCLES", samples=None, res=(800, 800), bg="#20242B
         # GPU: film-quality default; CPU: quick preview default
         sc.cycles.samples = samples or (256 if sc.cycles.device == "GPU" else 32)
         sc.cycles.use_denoising = True
+        if sc.cycles.device == "GPU" and "OPTIX" in dev:
+            sc.cycles.denoiser = "OPTIX"          # denoise on the GPU too (default OIDN runs on CPU)
         print(f"render: Cycles on {dev}, {sc.cycles.samples} samples, {res[0]}x{res[1]}")
     else:
         sc.render.engine = engine
