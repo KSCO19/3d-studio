@@ -1,0 +1,8 @@
+{
+  "name": "Buddy",
+  "height": 1.2,
+  "colors": { "body": "#3FA7D6", "accent": "#F7C548" },
+  "ears": "round",
+  "antenna": true,
+  "animations": ["idle", "walk", "wave", "jump"]
+}

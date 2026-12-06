@@ -1,0 +1,4 @@
+# Blender as a Python module (headless). bpy wheels pin a Python version:
+# bpy 5.x needs Python 3.13 (bpy 4.x needed 3.11).
+bpy==5.3.0
+numpy

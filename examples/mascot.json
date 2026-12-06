@@ -1,0 +1,17 @@
+{
+  "name": "Kicker",
+  "height": 1.4,
+  "head_size": 1.1,
+  "body_width": 1.05,
+  "leg_length": 1.15,
+  "colors": {
+    "body": "#E4572E",
+    "eyes": "#FFFFFF",
+    "pupils": "#14213D",
+    "accent": "#FFC914"
+  },
+  "ears": "pointy",
+  "antenna": false,
+  "animations": ["idle", "walk", "run", "wave", "jump"],
+  "fps": 24
+}
