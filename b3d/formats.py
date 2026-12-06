@@ -136,10 +136,11 @@ def export(path: str, objects) -> str:
     elif ext == ".ply":
         bpy.ops.wm.ply_export(filepath=path, export_selected_objects=True)
     elif ext in (".glb", ".gltf"):
-        bpy.ops.export_scene.gltf(filepath=path, use_selection=False,
-                                  export_format="GLB" if ext == ".glb" else "GLTF_SEPARATE")
+        bpy.ops.export_scene.gltf(filepath=path, use_selection=True,
+                                  export_format="GLB" if ext == ".glb" else "GLTF_SEPARATE",
+                                  export_animation_mode="NLA_TRACKS")
     elif ext == ".fbx":
-        bpy.ops.export_scene.fbx(filepath=path, use_selection=False, add_leaf_bones=False,
+        bpy.ops.export_scene.fbx(filepath=path, use_selection=True, add_leaf_bones=False,
                                  bake_anim=True, bake_anim_use_nla_strips=True,
                                  bake_anim_use_all_actions=False)
     else:
